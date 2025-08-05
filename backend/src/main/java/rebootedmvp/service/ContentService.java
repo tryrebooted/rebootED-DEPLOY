@@ -151,7 +151,7 @@ public class ContentService {
                     content = new ImageContentImpl(
                             newContentDTO.getTitle().trim(),
                             newContentDTO.getBody(),
-                            module.getId(), ((NewImageContentDTO) newContentDTO).getURL());
+                            module.getId(), ((NewImageContentDTO) newContentDTO).getImageUrl());
                 }
                 default -> throw new IllegalArgumentException("Unsupported content type: " + newContentDTO.getType());
             }
@@ -376,7 +376,7 @@ public class ContentService {
                     content.getTitle(),
                     content.getBody(),
                     content.isComplete(),
-                    content.getModuleId(), ((ImageContentImpl) content).getURL());
+                    content.getModuleId(), ((ImageContentImpl) content).getImageUrl());
         };
     }
 }

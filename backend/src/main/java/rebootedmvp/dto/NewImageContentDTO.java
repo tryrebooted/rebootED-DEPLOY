@@ -4,21 +4,21 @@ import rebootedmvp.Content.ContentType;
 
 public class NewImageContentDTO extends NewContentDTO {
 
-    private String URL;
+    private String imageUrl;
 
     public NewImageContentDTO() {
     }
 
     public NewImageContentDTO(String title, String body, Long moduleId, String URL) {
         super(ContentType.Image, title, body, moduleId);
-        this.URL = URL;
+        this.imageUrl = URL;
     }
 
-    public String getURL() {
-        return URL;
+    public String getImageUrl() {
+        return imageUrl;
     }
 
-    public void setURL(String URL) {
-        this.URL = URL;
+    public void setImageUrl(String URL) {
+        this.imageUrl = URL;
     }
 }

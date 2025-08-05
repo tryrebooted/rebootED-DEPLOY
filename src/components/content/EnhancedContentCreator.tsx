@@ -5,13 +5,12 @@ import { ContentType } from '@/utils/api/backend-client';
 import dynamic from 'next/dynamic';
 import { NewContentRequest, ContentResponse } from '@/types/backend-api';
 import { apiService } from '@/services/api';
-import { saveImageContent } from '@/utils/imageContentStorage';
+// import { saveImageContent } from '@/utils/imageContentStorage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { FileText, HelpCircle, Video, ImageIcon } from 'lucide-react';
 
 // Dynamically import the markdown editor to avoid SSR issues
@@ -200,23 +199,25 @@ export default function EnhancedContentCreator({
         })
       };
 
-      let createdContent;
+      // let createdContent;
       
       // For Image content, store in localStorage for now (not connecting to backend)
-      if (contentType === ContentType.Image) {
-        createdContent = saveImageContent(moduleId, {
-          title: title.trim(),
-          body: body.trim() || null,
-          type: 'Image' as const,
-          moduleId,
-          position: 0,
-          isComplete: false,
-          imageUrl: imageUrl.trim()
-        });
-      } else {
-        // For other content types, use the API as usual
-        createdContent = await apiService.createContent(contentData);
-      }
+      // if (contentType === ContentType.Image) {
+      //   createdContent = saveImageContent(moduleId, {
+      //     title: title.trim(),
+      //     body: body.trim() || null,
+      //     type: 'Image' as const,
+      //     moduleId,
+      //     position: 0,
+      //     isComplete: false,
+      //     imageUrl: imageUrl.trim()
+      //   });
+      // } else {
+      //   // For other content types, use the API as usual
+      //   createdContent = await apiService.createContent(contentData);
+      // }
+      // createdContent = await apiService.createContent(contentData);
+      const createdContent = await apiService.createContent(contentData);
 
       // Reset form
       setTitle('');

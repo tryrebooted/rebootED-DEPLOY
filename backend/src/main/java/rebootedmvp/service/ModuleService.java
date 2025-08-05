@@ -157,7 +157,7 @@ public class ModuleService {
                 case Image -> content = new ImageContentImpl(
                         newContentDTO.getTitle().trim(),
                         newContentDTO.getBody(),
-                        module.getId(), ((NewImageContentDTO) newContentDTO).getURL());
+                        module.getId(), ((NewImageContentDTO) newContentDTO).getImageUrl());
                 default -> throw new IllegalArgumentException("Unsupported content type: " + newContentDTO.getType());
             }
 
@@ -340,7 +340,7 @@ public class ModuleService {
                     content.getTitle(),
                     content.getBody(),
                     content.isComplete(),
-                    content.getModuleId(), ((ImageContentImpl) content).getURL());
+                    content.getModuleId(), ((ImageContentImpl) content).getImageUrl());
 
         };
     }

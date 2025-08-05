@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { ContentResponse, isMatchingQuestionContent, isMultipleChoiceQuestionContent, isVideoContent, isImageContent, UpdateContentRequest } from '@/types/backend-api';
 import { apiService } from '@/services/api';
 import { toast } from 'sonner';
-import { getImageContentByModule } from '@/utils/imageContentStorage';
+// import { getImageContentByModule } from '@/utils/imageContentStorage';
 import TextContentBlock from './TextContentBlock';
 import MultipleChoiceQuestionContentBlock from './MultipleChoiceQuestionContentBlock';
 import MatchingQuestionContentBlock from './MatchingQuestionContentBlock';
@@ -46,13 +46,13 @@ export default function ContentBlockList({
       const contentData = await apiService.getContentByModuleId(moduleId);
       
       // Load image content from localStorage
-      const imageContentArray = getImageContentByModule(moduleId);
+      // const imageContentArray = getImageContentByModule(moduleId);
       
       // Combine both arrays
-      const allContent = [...contentData, ...imageContentArray];
+      // const allContent = [...contentData, ...imageContentArray];
       
-      console.log('Content data:', allContent);
-      setContent(allContent);
+      console.log('Content data:', contentData);
+      setContent(contentData);
     } catch (err) {
       console.error('Error loading content:', err);
       setError(err instanceof Error ? err.message : 'Failed to load content');

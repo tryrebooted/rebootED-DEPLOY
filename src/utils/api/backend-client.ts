@@ -27,6 +27,7 @@ import {
   UserCourse,
   CourseUser,
   SubmitAnswerRequest,
+  UpdateImageContentRequest,
 } from '@/types/backend-api';
 import { getBackendConfig } from '@/utils/config/backend';
 import { createClient } from '@/utils/supabase/client';
@@ -422,6 +423,22 @@ export class BackendApiClient {
       // Since we only get back the ID, fetch the full content data
       return this.getContentById(contentId);
     }
+    else if (type == ContentType.Image) {
+      // const { imageUrl, ...restPayload } = payload;
+      // const contentId = await this.post<number>(`/modules/${moduleId}/addImage`, {
+      //   type,
+      //   ...restPayload,
+      //   URL: imageUrl, // Map imageUrl to URL
+      //   moduleId
+      // });
+      const contentId = await this.post<number>(`/modules/${moduleId}/addImage`, {
+        type,
+        ...payload,
+        moduleId
+      });
+      // Since we only get back the ID, fetch the full content data
+      return this.getContentById(contentId);
+    }
     else {
       throw new Error(`Unsupported content type: ${type}`);
     }
@@ -447,6 +464,10 @@ export class BackendApiClient {
         return this.put<ContentResponse>(`/content/updateMatching/${id}`, payload as UpdateMatchingQuestionRequest);
       case ContentType.Video:
         return this.put<ContentResponse>(`/content/updateVideo/${id}`, payload as UpdateVideoContentRequest);
+      case ContentType.Image:
+        // const {imageUrl, ...restPayload} = payload as UpdateImageContentRequest;
+        // return this.put<ContentResponse>(`/content/updateImage/${id}`,{ ...restPayload, URL: imageUrl});
+        return this.put<ContentResponse>(`/content/updateimage/${id}`, payload as UpdateImageContentRequest);
       default:
         throw new Error(`Unsupported content type: ${type}`);
     }

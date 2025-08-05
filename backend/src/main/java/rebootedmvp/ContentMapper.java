@@ -38,7 +38,7 @@ public class ContentMapper {
         ImageContentImpl text = new ImageContentImpl(
                 content.getTitle(),
                 content.getBody(),
-                content.getModuleId(), ((ImageContentImpl) content).getURL());
+                content.getModuleId(), ((ImageContentImpl) content).getImageUrl());
         text.setId(content.getId());
         return text;
     }

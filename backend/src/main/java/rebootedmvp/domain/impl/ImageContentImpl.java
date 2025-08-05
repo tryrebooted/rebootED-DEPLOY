@@ -9,25 +9,25 @@ import jakarta.persistence.Table;
 public class ImageContentImpl extends ContentEntityImpl {
 
     @Column(name = "image_url", nullable = false)
-    private String URL;
+    private String imageUrl;
 
-    public ImageContentImpl(String title, String body, String URL) {
+    public ImageContentImpl(String title, String body, String imageUrl) {
         // this.id = id;
         this.title = title;
         this.body = body;
         this.isComplete = false;
         this.contentType = ContentType.Image;
-        this.URL = URL;
+        this.imageUrl = imageUrl;
     }
 
-    public ImageContentImpl(String title, String body, Long moduleId, String URL) {
+    public ImageContentImpl(String title, String body, Long moduleId, String imageUrl) {
         // this.id = id;
         this.title = title;
         this.body = body;
         this.moduleId = moduleId;
         this.isComplete = false;
         this.contentType = ContentType.Image;
-        this.URL = URL;
+        this.imageUrl = imageUrl;
 
     }
 
@@ -91,12 +91,12 @@ public class ImageContentImpl extends ContentEntityImpl {
         return ContentType.Image;
     }
 
-    public String getURL() {
-        return URL;
+    public String getImageUrl() {
+        return imageUrl;
     }
 
-    public void setURL(String URL) {
-        this.URL = URL;
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
     }
 
 }
