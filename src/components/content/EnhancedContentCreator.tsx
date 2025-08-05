@@ -5,13 +5,14 @@ import { ContentType } from '@/utils/api/backend-client';
 import dynamic from 'next/dynamic';
 import { NewContentRequest, ContentResponse } from '@/types/backend-api';
 import { apiService } from '@/services/api';
+import { saveImageContent } from '@/utils/imageContentStorage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { FileText, HelpCircle, Video } from 'lucide-react';
+import { FileText, HelpCircle, Video, ImageIcon } from 'lucide-react';
 
 // Dynamically import the markdown editor to avoid SSR issues
 const MDEditor = dynamic(
@@ -40,6 +41,7 @@ export default function EnhancedContentCreator({
   const [options, setOptions] = useState<string[]>(['', '', '', '']);
   const [matches, setMatches] = useState<[string, string][]>([['', ''], ['', '']]);
   const [videoUrl, setVideoUrl] = useState<string>('');
+  const [imageUrl, setImageUrl] = useState<string>('');
 
 
   const [correctAnswer, setCorrectAnswer] = useState('');
@@ -55,6 +57,7 @@ export default function EnhancedContentCreator({
       case ContentType.MultipleChoiceQuestion: return 'Multiple Choice Question';
       case ContentType.MatchingQuestion: return 'Matching Question';
       case ContentType.Video: return 'Video';
+      case ContentType.Image: return 'Image';
     }
   }
 
@@ -64,6 +67,7 @@ export default function EnhancedContentCreator({
       case ContentType.MultipleChoiceQuestion: return <HelpCircle className="h-5 w-5" />;
       case ContentType.MatchingQuestion: return <HelpCircle className="h-5 w-5" />;
       case ContentType.Video: return <Video className="h-5 w-5" />;
+      case ContentType.Image: return <ImageIcon className="h-5 w-5" />;
     }
   };
 
@@ -72,7 +76,8 @@ export default function EnhancedContentCreator({
       case ContentType.Text: return 'Rich text content with formatting, images, and links';
       case ContentType.MultipleChoiceQuestion: return 'Multiple choice questions with automatic grading';
       case ContentType.MatchingQuestion: return 'A Question where you have to map between answers on two different sides';
-      case ContentType.Video: return 'Video content ';
+      case ContentType.Video: return 'Video content with embedded players';
+      case ContentType.Image: return 'Display images with captions and descriptions';
     }
   };
 
@@ -149,7 +154,13 @@ export default function EnhancedContentCreator({
       if (matches.some(pair => !pair[0].trim() || !pair[1].trim())) {
         return 'All match pairs must have both left and right items filled';
       }
-    };
+    }
+    if (contentType === ContentType.Video) {
+      if (!videoUrl.trim()) return 'Video URL is required';
+    }
+    if (contentType === ContentType.Image) {
+      if (!imageUrl.trim()) return 'Image URL is required';
+    }
     return null;
   };
 
@@ -183,16 +194,37 @@ export default function EnhancedContentCreator({
         }),
         ...(contentType === ContentType.Video && {
           videoUrl: videoUrl.trim()
+        }),
+        ...(contentType === ContentType.Image && {
+          imageUrl: imageUrl.trim()
         })
       };
 
-      const createdContent = await apiService.createContent(contentData);
+      let createdContent;
+      
+      // For Image content, store in localStorage for now (not connecting to backend)
+      if (contentType === ContentType.Image) {
+        createdContent = saveImageContent(moduleId, {
+          title: title.trim(),
+          body: body.trim() || null,
+          type: 'Image' as const,
+          moduleId,
+          position: 0,
+          isComplete: false,
+          imageUrl: imageUrl.trim()
+        });
+      } else {
+        // For other content types, use the API as usual
+        createdContent = await apiService.createContent(contentData);
+      }
 
       // Reset form
       setTitle('');
       setBody('');
       setOptions(['', '', '', '']);
       setCorrectAnswer('');
+      setVideoUrl('');
+      setImageUrl('');
       setContentType(ContentType.Text);
       setCurrentStep('type');
 
@@ -210,8 +242,8 @@ export default function EnhancedContentCreator({
   const renderTypeSelection = () => (
     <div className="space-y-4">
       <h3 className="text-lg font-semibold mb-4">Choose Content Type</h3>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 px-2">
-        {([ContentType.Text, ContentType.MultipleChoiceQuestion, ContentType.MatchingQuestion, ContentType.Video] as ContentType[]).map((type) => (
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 px-2">
+        {([ContentType.Text, ContentType.MultipleChoiceQuestion, ContentType.MatchingQuestion, ContentType.Video, ContentType.Image] as ContentType[]).map((type) => (
           <Card
             key={type}
             className={`cursor-pointer transition-all hover:shadow-md ${contentType === type ? 'ring-2 ring-blue-500 bg-blue-50' : ''
@@ -272,11 +304,49 @@ export default function EnhancedContentCreator({
                   />
                 </div>
               )}
+
+              {contentType === ContentType.Image && (
+                <div>
+                  <Label htmlFor="imageUrl">Image URL</Label>
+                  <Input
+                    id="imageUrl"
+                    value={imageUrl}
+                    onChange={e => setImageUrl(e.target.value)}
+                    placeholder="https://example.com/image.jpg"
+                    className="mt-1"
+                  />
+                  {/* Image Preview */}
+                  {imageUrl && (
+                    <div className="mt-3">
+                      <Label>Preview:</Label>
+                      <div className="mt-1 border rounded-lg overflow-hidden">
+                        <img
+                          src={imageUrl}
+                          alt="Preview"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                            const errorDiv = e.currentTarget.nextElementSibling as HTMLElement;
+                            if (errorDiv) errorDiv.style.display = 'block';
+                          }}
+                          className="w-full h-auto max-h-48 object-contain"
+                        />
+                        <div className="hidden p-4 text-center text-gray-500 bg-gray-50">
+                          Failed to load image. Please check the URL.
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             <div>
               <Label htmlFor="body">
-                {contentType === ContentType.MultipleChoiceQuestion || contentType === ContentType.MatchingQuestion ? 'Question Text' : 'Content'}
+                {contentType === ContentType.MultipleChoiceQuestion || contentType === ContentType.MatchingQuestion 
+                  ? 'Question Text' 
+                  : contentType === ContentType.Image 
+                    ? 'Image Description/Caption' 
+                    : 'Content'}
               </Label>
               <div className="mt-1" data-color-mode="light">
                 <MDEditor

@@ -5,6 +5,7 @@ export enum ContentType {
   MultipleChoiceQuestion = 'MultipleChoiceQuestion',
   Video = 'Video',
   MatchingQuestion = 'MatchingQuestion',
+  Image = 'Image',
 }
 
 import {

@@ -9,19 +9,22 @@ import {
   User,
   CheckCircle,
   Play,
-  HelpCircle
+  HelpCircle,
+  ImageIcon
 } from "lucide-react";
-import { Course, Module, ContentResponse, isMultipleChoiceQuestionContent, isMatchingQuestionContent, isVideoContent } from "@/types/backend-api";
+import { Course, Module, ContentResponse, isMultipleChoiceQuestionContent, isMatchingQuestionContent, isVideoContent, isImageContent } from "@/types/backend-api";
 import { apiService } from '@/services/api';
 import TextContentBlock from './TextContentBlock';
 import MultipleChoiceQuestionContentBlock from './MultipleChoiceQuestionContentBlock';
 import MatchingQuestionContentBlock from './MatchingQuestionContentBlock';
 import VideoContentBlock from './VideoContentBlock';
+import ImageContentBlock from './ImageContentBlock';
 // Preview content blocks for professional LMS experience
 import PreviewTextContentBlock from './preview/PreviewTextContentBlock';
 import PreviewMultipleChoiceQuestionContentBlock from './preview/PreviewMultipleChoiceQuestionContentBlock';
 import PreviewMatchingQuestionContentBlock from './preview/PreviewMatchingQuestionContentBlock';
 import PreviewVideoContentBlock from './preview/PreviewVideoContentBlock';
+import PreviewImageContentBlock from './preview/PreviewImageContentBlock';
 
 interface CourseViewProps {
   course: Course;
@@ -161,6 +164,8 @@ const CourseView: React.FC<CourseViewProps> = ({
   const getContentIcon = (content: ContentResponse) => {
     if (isVideoContent(content)) {
       return <Play className="h-4 w-4" />;
+    } else if (isImageContent(content)) {
+      return <ImageIcon className="h-4 w-4" />;
     } else if (isMultipleChoiceQuestionContent(content) || isMatchingQuestionContent(content)) {
       return <HelpCircle className="h-4 w-4" />;
     } else {
@@ -171,6 +176,7 @@ const CourseView: React.FC<CourseViewProps> = ({
   // Get content type label
   const getContentTypeLabel = (content: ContentResponse) => {
     if (isVideoContent(content)) return 'Video';
+    if (isImageContent(content)) return 'Image';
     if (isMultipleChoiceQuestionContent(content) || isMatchingQuestionContent(content)) return 'Question';
     return 'Text';
   };
@@ -236,6 +242,20 @@ const CourseView: React.FC<CourseViewProps> = ({
         />
       ) : (
         <VideoContentBlock
+          content={selectedContent}
+          onComplete={handleContentComplete}
+          isInteractive={!isPreviewMode}
+        />
+      );
+    } else if (isImageContent(selectedContent)) {
+      return usePreviewBlocks ? (
+        <PreviewImageContentBlock
+          content={selectedContent}
+          onComplete={handleContentComplete}
+          isInteractive={!isPreviewMode}
+        />
+      ) : (
+        <ImageContentBlock
           content={selectedContent}
           onComplete={handleContentComplete}
           isInteractive={!isPreviewMode}

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { NewContentRequest, ContentResponse } from '@/types/backend-api';
 import { apiService } from '@/services/api';
 import { ContentType } from '@/utils/api/backend-client';
+import { saveImageContent } from '@/utils/imageContentStorage';
 // import { Content } from 'next/font/google';
 interface ContentCreatorProps {
   moduleId: number;
@@ -22,6 +23,7 @@ export default function ContentCreator({ moduleId, onContentCreated, onCancel }:
   const [error, setError] = useState<string | null>(null);
   const [matches, setMatches] = useState<[string, string][]>([['', ''], ['', '']]);
   const [videoUrl, setVideoUrl] = useState<string>('');
+  const [imageUrl, setImageUrl] = useState<string>('');
   // const [videoUrlError, setVideoUrlError] = useState<string | null>(null);
 
 
@@ -63,6 +65,12 @@ export default function ContentCreator({ moduleId, onContentCreated, onCancel }:
         return;
       }
     }
+    else if (contentType === ContentType.Image) {
+      if (!imageUrl.trim()) {
+        setError('Image URL is required');
+        return;
+      }
+    }
     try {
       setCreating(true);
       setError(null);
@@ -95,6 +103,13 @@ export default function ContentCreator({ moduleId, onContentCreated, onCancel }:
         }
         contentBody = body.trim() || null;
       }
+      else if (contentType === ContentType.Image) {
+        if (!imageUrl.trim()) {
+          setError('Please enter a valid image URL.');
+          return;
+        }
+        contentBody = body.trim() || null;
+      }
 
 
       const contentData: NewContentRequest = {
@@ -114,10 +129,29 @@ export default function ContentCreator({ moduleId, onContentCreated, onCancel }:
         ...(contentType === ContentType.Video && {
           videoUrl: videoUrl
         }),
+        ...(contentType === ContentType.Image && {
+          imageUrl: imageUrl
+        }),
 
       };
 
-      const createdContent = await apiService.createContent(contentData);
+      let createdContent;
+      
+      // For Image content, store in localStorage for now (not connecting to backend)
+      if (contentType === ContentType.Image) {
+        createdContent = saveImageContent(moduleId, {
+          title: title.trim(),
+          body: contentBody,
+          type: 'Image' as const,
+          moduleId,
+          position: 0,
+          isComplete: false,
+          imageUrl: imageUrl.trim()
+        });
+      } else {
+        // For other content types, use the API as usual
+        createdContent = await apiService.createContent(contentData);
+      }
 
       // Reset form
       setTitle('');
@@ -125,6 +159,8 @@ export default function ContentCreator({ moduleId, onContentCreated, onCancel }:
       setOptions(['', '', '', '']);
       setMatches([['', ''], ['', '']]);
       setCorrectAnswer('');
+      setVideoUrl('');
+      setImageUrl('');
       setContentType(ContentType.Text);
 
       onContentCreated(createdContent);
@@ -197,13 +233,13 @@ export default function ContentCreator({ moduleId, onContentCreated, onCancel }:
           <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold', color: '#171717' }}>
             Content Type:
           </label>
-          <div style={{ display: 'flex', gap: '20px' }}>
+          <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
             <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
               <input
                 type="radio"
                 value="Text"
-                checked={contentType === 'Text'}
-                onChange={(e) => setContentType(e.target.value as ContentType.Text | ContentType.MultipleChoiceQuestion)}
+                checked={contentType === ContentType.Text}
+                onChange={(e) => setContentType(e.target.value as ContentType)}
                 style={{ marginRight: '8px' }}
               />
               <span style={{ color: '#171717' }}>Text Content</span>
@@ -212,65 +248,50 @@ export default function ContentCreator({ moduleId, onContentCreated, onCancel }:
               <input
                 type="radio"
                 value="MultipleChoiceQuestion"
-                checked={contentType === 'MultipleChoiceQuestion'}
-                onChange={(e) => setContentType(e.target.value as ContentType.Text | ContentType.MultipleChoiceQuestion)}
+                checked={contentType === ContentType.MultipleChoiceQuestion}
+                onChange={(e) => setContentType(e.target.value as ContentType)}
                 style={{ marginRight: '8px' }}
               />
               <span style={{ color: '#171717' }}>Question</span>
             </label>
-            {/* Video URL Input */}
-            <div style={{ marginBottom: '20px' }}>
-              <label htmlFor="videoUrl" style={{ display: 'block', fontWeight: 'bold' }}>
-                YouTube Video URL:
-              </label>
+            <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
               <input
-                type="text"
-                id="viderl"
-                value={videoUrl}
-                onChange={(e) => setVideoUrl(e.target.value)}
-                placeholder="Enter YouTube video URL"
-                style={{
-                  width: '100%',
-                  padding: '8px',
-                  border: '1px solid #ccc',
-                  borderRadius: '4px',
-                  backgroundColor: '#ffffff',
-                  color: '#171717'
-                }}
+                type="radio"
+                value="Video"
+                checked={contentType === ContentType.Video}
+                onChange={(e) => setContentType(e.target.value as ContentType)}
+                style={{ marginRight: '8px' }}
               />
-              {error && <p style={{ color: 'red', marginTop: '5px' }}>{error}</p>}
-            </div>
-
-            {/* Video Preview */}
-            {videoUrl && (
-              <div style={{ marginBottom: '20px' }}>
-                <label style={{ fontWeight: 'bold' }}>Video Preview:</label>
-                <iframe
-                  width="100%"
-                  height="315"
-                  src={videoUrl}
-                  title="YouTube video preview"
-                  frameBorder="0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                  style={{ borderRadius: '8px' }}
-                />
-              </div>
-            )}
+              <span style={{ color: '#171717' }}>Video</span>
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
+              <input
+                type="radio"
+                value="Image"
+                checked={contentType === ContentType.Image}
+                onChange={(e) => setContentType(e.target.value as ContentType)}
+                style={{ marginRight: '8px' }}
+              />
+              <span style={{ color: '#171717' }}>Image</span>
+            </label>
           </div>
         </div>
 
         {/* Title */}
         <div style={{ marginBottom: '15px' }}>
           <label htmlFor="contentTitle" style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold', color: '#171717' }}>
-            {contentType === 'Text' ? 'Content Title:' : 'Question Title:'}
+            {contentType === ContentType.Text ? 'Content Title:' : 
+             contentType === ContentType.Video ? 'Video Title:' :
+             contentType === ContentType.Image ? 'Image Title:' : 'Question Title:'}
           </label>
           <input
             type="text"
             id="contentTitle"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder={contentType === 'Text' ? 'Enter content title...' : 'Enter question title...'}
+            placeholder={contentType === ContentType.Text ? 'Enter content title...' : 
+                        contentType === ContentType.Video ? 'Enter video title...' :
+                        contentType === ContentType.Image ? 'Enter image title...' : 'Enter question title...'}
             style={{
               width: '100%',
               padding: '8px',
@@ -285,13 +306,17 @@ export default function ContentCreator({ moduleId, onContentCreated, onCancel }:
         {/* Body/Content */}
         <div style={{ marginBottom: '20px' }}>
           <label htmlFor="contentBody" style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold', color: '#171717' }}>
-            {contentType === 'Text' ? 'Content:' : 'Question Text:'}
+            {contentType === ContentType.Text ? 'Content:' : 
+             contentType === ContentType.Video ? 'Video Description:' :
+             contentType === ContentType.Image ? 'Image Description/Caption:' : 'Question Text:'}
           </label>
           <textarea
             id="contentBody"
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            placeholder={contentType === 'Text' ? 'Enter the content text...' : 'Enter the question...'}
+            placeholder={contentType === ContentType.Text ? 'Enter the content text...' : 
+                        contentType === ContentType.Video ? 'Enter video description...' :
+                        contentType === ContentType.Image ? 'Enter image description or caption...' : 'Enter the question...'}
             rows={contentType === 'Text' ? 6 : 3}
             style={{
               width: '100%',
@@ -305,6 +330,103 @@ export default function ContentCreator({ moduleId, onContentCreated, onCancel }:
 
           />
         </div>
+
+        {/* Video URL Input */}
+        {contentType === ContentType.Video && (
+          <div style={{ marginBottom: '20px' }}>
+            <label htmlFor="videoUrl" style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold', color: '#171717' }}>
+              Video URL:
+            </label>
+            <input
+              type="url"
+              id="videoUrl"
+              value={videoUrl}
+              onChange={(e) => setVideoUrl(e.target.value)}
+              placeholder="Enter video URL (YouTube, Vimeo, etc.)"
+              style={{
+                width: '100%',
+                padding: '8px',
+                border: '1px solid #ccc',
+                borderRadius: '4px',
+                backgroundColor: '#ffffff',
+                color: '#171717'
+              }}
+            />
+            {/* Video Preview */}
+            {videoUrl && (
+              <div style={{ marginTop: '10px' }}>
+                <div style={{ fontWeight: 'bold', marginBottom: '5px', color: '#171717' }}>Preview:</div>
+                <iframe
+                  width="100%"
+                  height="250"
+                  src={videoUrl}
+                  title="Video preview"
+                  frameBorder="0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  style={{ borderRadius: '8px', border: '1px solid #ccc' }}
+                />
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Image URL Input */}
+        {contentType === ContentType.Image && (
+          <div style={{ marginBottom: '20px' }}>
+            <label htmlFor="imageUrl" style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold', color: '#171717' }}>
+              Image URL:
+            </label>
+            <input
+              type="url"
+              id="imageUrl"
+              value={imageUrl}
+              onChange={(e) => setImageUrl(e.target.value)}
+              placeholder="Enter image URL (https://example.com/image.jpg)"
+              style={{
+                width: '100%',
+                padding: '8px',
+                border: '1px solid #ccc',
+                borderRadius: '4px',
+                backgroundColor: '#ffffff',
+                color: '#171717'
+              }}
+            />
+            {/* Image Preview */}
+            {imageUrl && (
+              <div style={{ marginTop: '10px' }}>
+                <div style={{ fontWeight: 'bold', marginBottom: '5px', color: '#171717' }}>Preview:</div>
+                <img
+                  src={imageUrl}
+                  alt="Preview"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                    const errorDiv = e.currentTarget.nextElementSibling as HTMLElement;
+                    if (errorDiv) errorDiv.style.display = 'block';
+                  }}
+                  style={{
+                    maxWidth: '100%',
+                    maxHeight: '300px',
+                    borderRadius: '8px',
+                    border: '1px solid #ccc',
+                    objectFit: 'contain'
+                  }}
+                />
+                <div style={{ 
+                  display: 'none', 
+                  padding: '20px', 
+                  border: '1px solid #ccc', 
+                  borderRadius: '8px', 
+                  backgroundColor: '#f8f9fa',
+                  color: '#6c757d',
+                  textAlign: 'center'
+                }}>
+                  Failed to load image. Please check the URL.
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Question-specific fields */}
         {contentType === 'MultipleChoiceQuestion' && (

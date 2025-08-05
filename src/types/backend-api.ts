@@ -35,6 +35,7 @@ export interface NewContentRequest {
   correctAnswer?: string;
   matches?: { first: string; second: string }[];
   videoUrl?: string; // For Video content
+  imageUrl?: string; // For Image content
 }
 
 export interface UpdateContentRequest {
@@ -47,6 +48,7 @@ export interface UpdateContentRequest {
   correctAnswer?: string;
   matches?: { first: string; second: string }[];
   videoUrl?: string; // For Video content
+  imageUrl?: string; // For Image content
 }
 
 // Specific update request interfaces to match backend DTOs
@@ -72,6 +74,12 @@ export interface UpdateVideoContentRequest {
   title?: string;
   body?: string | null;
   videoUrl?: string;
+}
+
+export interface UpdateImageContentRequest {
+  title?: string;
+  body?: string | null;
+  imageUrl?: string;
 }
 
 export interface UserValidationRequest {
@@ -120,7 +128,7 @@ export interface Content {
   id: number;
   title: string;
   body: string | null;
-  type: 'Text' | 'MultipleChoiceQuestion' | 'MatchingQuestion' | 'Video';
+  type: 'Text' | 'MultipleChoiceQuestion' | 'MatchingQuestion' | 'Video' | 'Image';
   moduleId: number;
   position: number;
   isComplete?: boolean;
@@ -128,6 +136,7 @@ export interface Content {
   updatedAt?: string;
   matches?: { first: string; second: string }[];
   videoUrl?: string; // For Video content
+  imageUrl?: string; // For Image content
 
 
 }
@@ -153,8 +162,13 @@ export interface Video extends Content {
   videoUrl: string;
 }
 
+export interface Image extends Content {
+  type: 'Image';
+  imageUrl: string;
+}
+
 // Union type for API responses that might return either Content or QuestionContent
-export type ContentResponse = Text | MultipleChoiceQuestion | MatchingQuestion | Video;
+export type ContentResponse = Text | MultipleChoiceQuestion | MatchingQuestion | Video | Image;
 // Type guard to check if content is a multiplechoicequestion
 export function isMultipleChoiceQuestionContent(content: Content): content is MultipleChoiceQuestion {
   return content.type === ContentType.MultipleChoiceQuestion && 'options' in content;
@@ -167,6 +181,9 @@ export function isTextContent(content: Content): content is MatchingQuestion {
 }
 export function isVideoContent(content: Content): content is Video {
   return content.type === ContentType.Video;
+}
+export function isImageContent(content: Content): content is Image {
+  return content.type === ContentType.Image;
 }
 export interface UserProfile {
   id: string;

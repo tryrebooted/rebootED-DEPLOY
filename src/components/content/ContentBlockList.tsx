@@ -1,13 +1,15 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { ContentResponse, isMatchingQuestionContent, isMultipleChoiceQuestionContent, isVideoContent, UpdateContentRequest } from '@/types/backend-api';
+import { ContentResponse, isMatchingQuestionContent, isMultipleChoiceQuestionContent, isVideoContent, isImageContent, UpdateContentRequest } from '@/types/backend-api';
 import { apiService } from '@/services/api';
 import { toast } from 'sonner';
+import { getImageContentByModule } from '@/utils/imageContentStorage';
 import TextContentBlock from './TextContentBlock';
 import MultipleChoiceQuestionContentBlock from './MultipleChoiceQuestionContentBlock';
 import MatchingQuestionContentBlock from './MatchingQuestionContentBlock';
 import VideoContentBlock from './VideoContentBlock';
+import ImageContentBlock from './ImageContentBlock';
 import ContentEditor from './ContentEditor';
 
 
@@ -39,9 +41,18 @@ export default function ContentBlockList({
     try {
       setLoading(true);
       setError(null);
+      
+      // Load regular content from API
       const contentData = await apiService.getContentByModuleId(moduleId);
-      console.log('Content data:', contentData);
-      setContent(contentData);
+      
+      // Load image content from localStorage
+      const imageContentArray = getImageContentByModule(moduleId);
+      
+      // Combine both arrays
+      const allContent = [...contentData, ...imageContentArray];
+      
+      console.log('Content data:', allContent);
+      setContent(allContent);
     } catch (err) {
       console.error('Error loading content:', err);
       setError(err instanceof Error ? err.message : 'Failed to load content');
@@ -308,6 +319,18 @@ export default function ContentBlockList({
           else if (isVideoContent(item)) {
             return (
               <VideoContentBlock
+                key={item.id}
+                content={item}
+                onComplete={handleComplete}
+                onEdit={handleEditContent}
+                isInteractive={isInteractive}
+              />
+            );
+
+          }
+          else if (isImageContent(item)) {
+            return (
+              <ImageContentBlock
                 key={item.id}
                 content={item}
                 onComplete={handleComplete}
