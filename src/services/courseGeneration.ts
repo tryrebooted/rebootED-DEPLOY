@@ -51,7 +51,7 @@ export interface PromptToCourseModulesResponse {
 }
 
 class CourseGenerationService {
-  private baseUrl = 'http://localhost:8001';
+  private baseUrl = process.env.NEXT_PUBLIC_FASTAPI_URL || 'http://localhost:8001';
 
   async promptToCourse(request: PromptToCourseRequest): Promise<PromptToCourseResponse> {
     const response = await fetch(`${this.baseUrl}/prompt-to-course`, {
