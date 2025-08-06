@@ -37,6 +37,7 @@ interface CourseViewProps {
   onContentUpdate?: () => void;
   usePreviewBlocks?: boolean; // New prop to control which content blocks to use
   isPreviewMode?: boolean; // New prop to control interactivity - when true, disables all interactions
+  viewerRole?: 'Teacher' | 'Student'; // New prop to control whether to show Teacher or Student
 }
 
 const CourseView: React.FC<CourseViewProps> = ({
@@ -47,15 +48,15 @@ const CourseView: React.FC<CourseViewProps> = ({
   showStudentView = true,
   onContentUpdate,
   usePreviewBlocks = false,
-  isPreviewMode = false
+  isPreviewMode = false,
+  viewerRole = 'Student'
 }) => {
   // State for sidebar and content
-  const [expandedModules, setExpandedModules] = useState<Set<number>>(new Set());
-  const [selectedContent, setSelectedContent] = useState<ContentResponse | null>(null);
+  const [selectedModule, setSelectedModule] = useState<Module | null>(null);
   const [moduleContents, setModuleContents] = useState<{ [key: number]: ContentResponse[] }>({});
   const [loadingContent, setLoadingContent] = useState<{ [key: number]: boolean }>({});
 
-  // Load content for a module when it's expanded
+  // Load content for a module
   const loadModuleContent = useCallback(async (moduleId: number) => {
     if (moduleContents[moduleId] || loadingContent[moduleId]) return;
 
@@ -70,34 +71,36 @@ const CourseView: React.FC<CourseViewProps> = ({
     }
   }, [moduleContents, loadingContent]);
 
-  // Load content count for all modules on initial load
+  // Load content count for all modules on initial load and set first module as selected
   useEffect(() => {
     if (modules.length > 0) {
+      // Set first module as selected by default
+      if (!selectedModule) {
+        setSelectedModule(modules[0]);
+      }
+      
       modules.forEach(module => {
         if (!moduleContents[module.id] && !loadingContent[module.id]) {
           loadModuleContent(module.id);
         }
       });
     }
-  }, [modules, loadModuleContent]);
+  }, [modules, loadModuleContent, selectedModule]);
 
-  // Toggle module expansion
-  const toggleModuleExpansion = (moduleId: number) => {
-    setExpandedModules(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(moduleId)) {
-        newSet.delete(moduleId);
-      } else {
-        newSet.add(moduleId);
-        // Content should already be loaded from initial load
-      }
-      return newSet;
-    });
+
+
+  // Handle module selection
+  const handleModuleSelect = (module: Module) => {
+    setSelectedModule(module);
   };
 
-  // Handle content selection
+  // Handle content selection (for scrolling to specific content)
   const handleContentSelect = (content: ContentResponse) => {
-    setSelectedContent(content);
+    // Scroll to the content section
+    const contentElement = document.getElementById(`content-${content.id}`);
+    if (contentElement) {
+      contentElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   // Handle content completion/update
@@ -116,10 +119,7 @@ const CourseView: React.FC<CourseViewProps> = ({
         return newContents;
       });
 
-      // Update selected content if it's the same
-      if (selectedContent?.id === contentId) {
-        setSelectedContent(updatedContent);
-      }
+      // No need to update selected content as we're showing all content
 
       if (onContentUpdate) {
         onContentUpdate();
@@ -146,10 +146,7 @@ const CourseView: React.FC<CourseViewProps> = ({
         return newContents;
       });
 
-      // Update selected content if it's the same
-      if (selectedContent?.id === contentId) {
-        setSelectedContent(updatedContent);
-      }
+      // No need to update selected content as we're showing all content
 
       if (onContentUpdate) {
         onContentUpdate();
@@ -189,74 +186,60 @@ const CourseView: React.FC<CourseViewProps> = ({
     return content.isComplete === true;
   };
 
-  // Render selected content
-  const renderSelectedContent = () => {
-    if (!selectedContent) {
-      return (
-        <div className="flex items-center justify-center h-full text-center">
-          <div>
-            <BookOpen className="h-16 w-16 text-[var(--muted-foreground)] mx-auto mb-4" />
-            <h3 className="text-xl font-semibold mb-2 text-[var(--primary)]">Select Content to Begin</h3>
-            <p className="text-[var(--muted-foreground)]">
-              Choose a content item from the sidebar to start learning
-            </p>
-          </div>
-        </div>
-      );
-    }
-
-    if (isMultipleChoiceQuestionContent(selectedContent)) {
+  // Render individual content item
+  const renderContentItem = (content: ContentResponse) => {
+    if (isMultipleChoiceQuestionContent(content)) {
       return usePreviewBlocks ? (
         <PreviewMultipleChoiceQuestionContentBlock
-          content={selectedContent}
+          content={content}
           onSubmitAnswer={handleSubmitAnswer}
           isInteractive={!isPreviewMode}
         />
       ) : (
         <MultipleChoiceQuestionContentBlock
-          content={selectedContent}
+          content={content}
           onSubmitAnswer={handleSubmitAnswer}
           isInteractive={!isPreviewMode}
         />
       );
-    } else if (isMatchingQuestionContent(selectedContent)) {
+    } else if (isMatchingQuestionContent(content)) {
       return usePreviewBlocks ? (
         <PreviewMatchingQuestionContentBlock
-          content={selectedContent}
+          content={content}
           onSubmitAnswer={handleSubmitAnswer}
           isInteractive={!isPreviewMode}
         />
       ) : (
         <MatchingQuestionContentBlock
-          content={selectedContent}
+          content={content}
           onSubmitAnswer={handleSubmitAnswer}
           isInteractive={!isPreviewMode}
         />
       );
-    } else if (isVideoContent(selectedContent)) {
+    } else if (isVideoContent(content)) {
       return usePreviewBlocks ? (
         <PreviewVideoContentBlock
-          content={selectedContent}
+          content={content}
           onComplete={handleContentComplete}
           isInteractive={!isPreviewMode}
         />
       ) : (
         <VideoContentBlock
-          content={selectedContent}
+          content={content}
           onComplete={handleContentComplete}
           isInteractive={!isPreviewMode}
         />
       );
-    } else if (isImageContent(selectedContent)) {
+    } else if (isImageContent(content)) {
       return usePreviewBlocks ? (
         <PreviewImageContentBlock
-          content={selectedContent}
+          content={content}
           onComplete={handleContentComplete}
           isInteractive={!isPreviewMode}
         />
       ) : (
         <ImageContentBlock
-          content={selectedContent}
+          content={content}
           onComplete={handleContentComplete}
           isInteractive={!isPreviewMode}
         />
@@ -264,18 +247,100 @@ const CourseView: React.FC<CourseViewProps> = ({
     } else {
       return usePreviewBlocks ? (
         <PreviewTextContentBlock
-          content={selectedContent}
+          content={content}
           onComplete={handleContentComplete}
           isInteractive={!isPreviewMode}
         />
       ) : (
         <TextContentBlock
-          content={selectedContent}
+          content={content}
           onComplete={handleContentComplete}
           isInteractive={!isPreviewMode}
         />
       );
     }
+  };
+
+  // Render module content (all content items for the selected module)
+  const renderModuleContent = () => {
+    if (!selectedModule) {
+      return (
+        <div className="flex items-center justify-center h-full text-center">
+          <div>
+            <BookOpen className="h-16 w-16 text-[var(--muted-foreground)] mx-auto mb-4" />
+            <h3 className="text-xl font-semibold mb-2 text-[var(--primary)]">Select a Module to Begin</h3>
+            <p className="text-[var(--muted-foreground)]">
+              Choose a module from the sidebar to start learning
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    const moduleContent = moduleContents[selectedModule.id];
+    
+    if (loadingContent[selectedModule.id]) {
+      return (
+        <div className="flex items-center justify-center h-full text-center">
+          <div>
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--primary)] mx-auto mb-4"></div>
+            <p className="text-[var(--muted-foreground)]">Loading module content...</p>
+          </div>
+        </div>
+      );
+    }
+
+    if (!moduleContent || moduleContent.length === 0) {
+      return (
+        <div className="flex items-center justify-center h-full text-center">
+          <div>
+            <BookOpen className="h-16 w-16 text-[var(--muted-foreground)] mx-auto mb-4" />
+            <h3 className="text-xl font-semibold mb-2 text-[var(--primary)]">No Content Available</h3>
+            <p className="text-[var(--muted-foreground)]">
+              This module doesn't have any content yet
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-8">
+        {/* Module Header */}
+        <div className="border-b border-[var(--border)] pb-4">
+          <h1 className="text-3xl font-bold text-[var(--primary)] mb-2">
+            {selectedModule.title}
+          </h1>
+        </div>
+
+        {/* All Content Items */}
+        {moduleContent.map((content) => (
+          <div 
+            key={content.id} 
+            id={`content-${content.id}`}
+            className="scroll-mt-6"
+          >
+            {/* Content Header */}
+            <div className="mb-4 flex items-center gap-3">
+              <div className="flex items-center gap-2">
+                {getContentIcon(content)}
+                <h2 className="text-xl font-semibold text-[var(--primary)]">
+                  {content.title}
+                </h2>
+              </div>
+              {isContentCompleted(content) && (
+                <CheckCircle className="h-5 w-5 text-green-600" />
+              )}
+            </div>
+
+            {/* Content Item */}
+            <div className="bg-[var(--card)] border border-[var(--border)] rounded-lg p-6 mb-6">
+              {renderContentItem(content)}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
   };
 
   return (
@@ -297,130 +362,72 @@ const CourseView: React.FC<CourseViewProps> = ({
           )}
           <h2 className="font-bold text-lg text-[var(--primary)] mb-1">{course?.title}</h2>
           {showStudentView && (
-            <div className="flex items-center gap-2 text-sm text-[var(--muted-foreground)]">
-              <User className="h-4 w-4" />
-              <span>Student</span>
-            </div>
+                          <div className="flex items-center gap-2 text-sm text-[var(--muted-foreground)]">
+                <User className="h-4 w-4" />
+                <span>{viewerRole}</span>
+              </div>
           )}
         </div>
 
         {/* Modules List */}
         <div className="p-4">
           {modules.length > 0 ? (
-            <div className="space-y-0">
+            <div className="space-y-2">
               {modules.map((module, index) => (
                 <div key={module.id}>
                   {/* Module Header */}
                   <div
-                    className="p-3 cursor-pointer hover:bg-[var(--muted)] transition-colors flex items-center justify-between"
-                    onClick={() => toggleModuleExpansion(module.id)}
+                    className={`p-3 cursor-pointer transition-colors flex items-center justify-between rounded-lg ${
+                      selectedModule?.id === module.id
+                        ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+                        : 'hover:bg-[var(--muted)]'
+                    }`}
+                    onClick={() => handleModuleSelect(module)}
                   >
                     <div className="flex items-center gap-2">
-                      <h3 className="font-medium text-sm text-[var(--primary)] underline decoration-1 underline-offset-2">
+                      <h3 className={`font-medium text-sm ${
+                        selectedModule?.id === module.id
+                          ? 'text-[var(--primary-foreground)]'
+                          : 'text-[var(--primary)]'
+                      }`}>
                         Module {index + 1}: {module.title}
                       </h3>
                       {module.progress === 100 && (
                         <CheckCircle className="h-4 w-4 text-green-600" />
                       )}
                     </div>
-                    {moduleContents[module.id]?.length > 0 && !expandedModules.has(module.id) && (
-                      <span className="bg-gray-500 text-white text-xs px-2 py-1 rounded-full min-w-[20px] text-center">
+                    {moduleContents[module.id]?.length > 0 && (
+                      <span className={`text-xs px-2 py-1 rounded-full min-w-[20px] text-center ${
+                        selectedModule?.id === module.id
+                          ? 'bg-[var(--primary-foreground)] text-[var(--primary)]'
+                          : 'bg-gray-500 text-white'
+                      }`}>
                         {moduleContents[module.id].length}
                       </span>
                     )}
                   </div>
 
-                  {/* Module Content */}
-                  {expandedModules.has(module.id) && (
-                    <div className="ml-6 space-y-1">
-                      {loadingContent[module.id] ? (
-                        <div className="p-3 text-center text-sm text-[var(--muted-foreground)]">
-                          Loading content...
+                  {/* Content Navigation (only show for selected module) */}
+                  {selectedModule?.id === module.id && moduleContents[module.id]?.length > 0 && (
+                    <div className="ml-4 mt-2 space-y-1">
+                      <div className="text-xs font-medium text-[var(--muted-foreground)] mb-2 uppercase tracking-wide">
+                        Quick Navigation
+                      </div>
+                      {moduleContents[module.id].map((content) => (
+                        <div
+                          key={content.id}
+                          className="p-2 cursor-pointer transition-colors flex items-center gap-2 hover:bg-[var(--muted)] rounded text-sm"
+                          onClick={() => handleContentSelect(content)}
+                        >
+                          {getContentIcon(content)}
+                          <span className="text-[var(--primary)] underline decoration-1 underline-offset-2 flex-1">
+                            {content.title}
+                          </span>
+                          {isContentCompleted(content) && (
+                            <CheckCircle className="h-4 w-4 text-green-600 flex-shrink-0" />
+                          )}
                         </div>
-                      ) : moduleContents[module.id]?.length > 0 ? (
-                        <>
-                          {/* Group content by type */}
-                          {moduleContents[module.id].some(content => getContentTypeLabel(content) === 'Text') && (
-                            <div className="py-2">
-                              <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-2">
-                                  <span className="font-medium text-sm text-[var(--card-foreground)]">
-                                    Module {index + 1}: Learning Materials
-                                  </span>
-                                  {moduleContents[module.id].filter(content => getContentTypeLabel(content) === 'Text').every(content => isContentCompleted(content)) && (
-                                    <CheckCircle className="h-4 w-4 text-green-600" />
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          )}
-
-                          {moduleContents[module.id].some(content => getContentTypeLabel(content) === 'Question') && (
-                            <div className="py-2">
-                              <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-2">
-
-                                  {moduleContents[module.id].filter(content => getContentTypeLabel(content) === 'Question').every(content => isContentCompleted(content)) && (
-                                    <CheckCircle className="h-4 w-4 text-green-600" />
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          )}
-
-                          {moduleContents[module.id].some(content => getContentTypeLabel(content) === 'Video') && (
-                            <div className="py-2">
-                              <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-2">
-                                  <span className="font-medium text-sm text-[var(--card-foreground)]">
-                                    Videos
-                                  </span>
-                                  {moduleContents[module.id].filter(content => getContentTypeLabel(content) === 'Video').every(content => isContentCompleted(content)) && (
-                                    <CheckCircle className="h-4 w-4 text-green-600" />
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          )}
-
-                          {/* Individual content items for detailed view */}
-                          <div className="ml-4 space-y-1">
-                            {moduleContents[module.id].map((content) => (
-                              <div
-                                key={content.id}
-                                className={`p-2 cursor-pointer transition-colors flex items-center justify-between ${selectedContent?.id === content.id
-                                  ? 'bg-[var(--primary)] text-[var(--primary-foreground)] rounded'
-                                  : 'hover:bg-[var(--muted)] rounded'
-                                  }`}
-                                onClick={() => handleContentSelect(content)}
-                              >
-                                <div className="flex items-center gap-2">
-                                  <span className={`text-sm font-medium underline decoration-1 underline-offset-2 ${selectedContent?.id === content.id
-                                    ? 'text-[var(--primary-foreground)]'
-                                    : 'text-[var(--primary)]'
-                                    }`}>
-                                    {content.title}
-                                  </span>
-                                  {isContentCompleted(content) && (
-                                    <CheckCircle className="h-4 w-4 text-green-600" />
-                                  )}
-                                </div>
-                                <div className={`flex items-center gap-2 text-xs ${selectedContent?.id === content.id
-                                  ? 'text-[var(--primary-foreground)]'
-                                  : 'text-[var(--muted-foreground)]'
-                                  }`}>
-                                  {getContentIcon(content)}
-                                  <span>{getContentTypeLabel(content)}</span>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </>
-                      ) : (
-                        <div className="p-3 text-center text-sm text-[var(--muted-foreground)]">
-                          No content available
-                        </div>
-                      )}
+                      ))}
                     </div>
                   )}
                 </div>
@@ -438,7 +445,7 @@ const CourseView: React.FC<CourseViewProps> = ({
       {/* Main Content Area */}
       <div className="flex-1 overflow-y-auto">
         <div className="p-6">
-          {renderSelectedContent()}
+          {renderModuleContent()}
         </div>
       </div>
     </div>

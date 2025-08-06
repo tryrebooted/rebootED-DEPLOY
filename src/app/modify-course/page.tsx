@@ -503,13 +503,21 @@ const ModifyCoursePage: React.FC = () => {
   };
 
   const handleModuleContentCreated = (moduleId: number) => (newContent: ContentResponse) => {
+    console.log('🎉 Content created successfully:', newContent.title, 'for module:', moduleId);
     handleHideModuleContentCreator();
-    toast.success("Content created successfully!");
-
+    
     // Add the new content directly to the list if the function is available
     const addContentFn = addContentCallbacks.get(moduleId);
+    console.log('📋 Available callbacks:', Array.from(addContentCallbacks.keys()));
+    console.log('🔍 Looking for callback for module:', moduleId);
+    
     if (addContentFn) {
+      console.log('✅ Using direct callback to add content immediately');
       addContentFn(newContent);
+      toast.success("Content created successfully!", {
+        description: `"${newContent.title}" has been added to the module.`,
+        duration: 3000,
+      });
     } else {
       // Use the same fallback approach as AI assistant content creation
       console.log('⚠️ No direct callback available for manual content creation, using refresh event');
@@ -517,6 +525,10 @@ const ModifyCoursePage: React.FC = () => {
         detail: { moduleId, newContent }
       });
       window.dispatchEvent(refreshContentEvent);
+      toast.success("Content created successfully!", {
+        description: `"${newContent.title}" has been added to the module.`,
+        duration: 3000,
+      });
     }
   };
 

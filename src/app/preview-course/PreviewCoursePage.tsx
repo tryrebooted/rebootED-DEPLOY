@@ -82,6 +82,7 @@ export default function PreviewCoursePage() {
           onContentUpdate={handleContentUpdate}
           usePreviewBlocks={true}
           isPreviewMode={true}
+          viewerRole="Teacher"
         />
       )}
     </div>

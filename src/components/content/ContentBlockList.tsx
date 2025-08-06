@@ -67,7 +67,11 @@ export default function ContentBlockList({
 
   const addContent = useCallback((newContent: ContentResponse) => {
     console.log('➕ Adding content to module', moduleId, ':', newContent.title);
-    setContent(prevContent => [...prevContent, newContent]);
+    setContent(prevContent => {
+      const updatedContent = [...prevContent, newContent];
+      console.log('📝 Content list updated, new count:', updatedContent.length);
+      return updatedContent;
+    });
   }, [moduleId]);
 
   useEffect(() => {
@@ -87,6 +91,7 @@ export default function ContentBlockList({
         console.log('📡 ContentBlockList received refreshModuleContent event for module:', moduleId);
         if (newContent) {
           // Add the new content directly
+          console.log('📡 Adding content via event:', newContent.title);
           addContent(newContent);
         } else {
           // Fallback to reloading content for this module only

@@ -229,6 +229,7 @@ export default function EnhancedContentCreator({
       setContentType(ContentType.Text);
       setCurrentStep('type');
 
+      console.log('✅ Content created successfully, calling onContentCreated callback');
       onContentCreated(createdContent);
     } catch (err) {
       console.error('Error creating content:', err);

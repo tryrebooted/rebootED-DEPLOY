@@ -82,6 +82,7 @@ export default function TakeCoursePage() {
           onContentUpdate={handleContentUpdate}
           usePreviewBlocks={true}
           isPreviewMode={false}
+          viewerRole="Student"
         />
       )}
     </div>
