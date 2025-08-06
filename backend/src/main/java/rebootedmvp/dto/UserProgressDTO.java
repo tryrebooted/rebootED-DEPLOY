@@ -22,7 +22,7 @@ public class UserProgressDTO {
         progress = temp
                 .stream()
                 .map(moduleData -> new Pair<>(
-                        moduleData.getLeft_value(),
+                        moduleData.getProgressValue(),
                         moduleData.getRight()
                                 .stream()
                                 .map(BooleanEntry::getValue)
@@ -45,7 +45,5 @@ public class UserProgressDTO {
     public void setProgress(ArrayList<Pair<Double, ArrayList<Boolean>>> progress) {
         this.progress = progress;
     }
-
-   
 
 }

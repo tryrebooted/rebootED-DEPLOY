@@ -58,11 +58,24 @@ public class UserProgressService {
         List<PairImpl> right = new ArrayList<>();
         List<ModuleEntityImpl> modules = moduleRepository.findByCourseId(courseId);
         for (ModuleEntityImpl module : modules) {
-            List<BooleanEntry> list = Collections.nCopies(module.getNumContents(), new BooleanEntry(false));
-            right.add(new PairImpl(0., list));
+            PairImpl pair = new PairImpl();
+            pair.setProgressValue(0.0);
+
+            List<BooleanEntry> entries = new ArrayList<>();
+            for (int i = 0; i < module.getNumContents(); i++) {
+                BooleanEntry entry = new BooleanEntry(false);
+                entry.setPair(pair); // 🔥 CRUCIAL LINE
+                entries.add(entry);
+            }
+
+            pair.setRight(entries);
+            right.add(pair);
         }
 
         UserProgress progress = new UserProgress(id, 0.0, right);
+        for (PairImpl pair : right) {
+            pair.setUserCourseProgress(progress); // Also necessary
+        }
         userProgressRepository.save(progress);
     }
 

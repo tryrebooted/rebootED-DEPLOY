@@ -54,4 +54,9 @@ public class UserProgress {
     public void setProgress(List<PairImpl> progress) {
         this.progress = progress;
     }
+
+    public void addPair(PairImpl pair) {
+        pair.setUserCourseProgress(this);
+        this.progress.add(pair);
+    }
 }

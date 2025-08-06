@@ -296,14 +296,6 @@ public class ContentService {
         Content content = contentOpt.get();
         Optional<ModuleEntityImpl> module = moduleRepository.findById(content.getModuleId());
 
-        if (module.isPresent()) {
-            Optional<CourseEntityImpl> course = courseRepository.findById(module.get().getCourseId());
-            if (course.isPresent()) {
-                if (course.get().isPublished()) {
-                    throw new CoursePublishedException("update");
-                }
-            }
-        }
         content.setComplete(true);
 
         Content savedContent = contentRepository.save(ContentMapper.toEntity(content));
@@ -323,14 +315,6 @@ public class ContentService {
         Content content = contentOpt.get();
         Optional<ModuleEntityImpl> module = moduleRepository.findById(content.getModuleId());
 
-        if (module.isPresent()) {
-            Optional<CourseEntityImpl> course = courseRepository.findById(module.get().getCourseId());
-            if (course.isPresent()) {
-                if (course.get().isPublished()) {
-                    throw new CoursePublishedException("update");
-                }
-            }
-        }
         content.setComplete(false);
 
         Content savedContent = contentRepository.save(ContentMapper.toEntity(content));

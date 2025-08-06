@@ -24,7 +24,7 @@ public class PairImpl {
     private Long id;
 
     @Column(nullable = false)
-    private Double left_value;
+    private Double progressValue;
 
     @ManyToOne
     @JoinColumns({
@@ -39,8 +39,8 @@ public class PairImpl {
     public PairImpl() {
     }
 
-    public PairImpl(Double left_value, List<BooleanEntry> right) {
-        this.left_value = left_value;
+    public PairImpl(Double progressValue, List<BooleanEntry> right) {
+        this.progressValue = progressValue;
         this.right = right;
 
     }
@@ -49,12 +49,12 @@ public class PairImpl {
         return id;
     }
 
-    public Double getLeft_value() {
-        return left_value;
+    public Double getProgressValue() {
+        return progressValue;
     }
 
-    public void setLeft_value(Double left_value) {
-        this.left_value = left_value;
+    public void setProgressValue(Double progressValue) {
+        this.progressValue = progressValue;
     }
 
     public UserProgress getUserCourseProgress() {

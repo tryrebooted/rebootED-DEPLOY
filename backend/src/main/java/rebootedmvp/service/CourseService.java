@@ -19,6 +19,7 @@ import rebootedmvp.CourseMapper;
 import rebootedmvp.InfoContainer;
 import rebootedmvp.Module;
 import rebootedmvp.ModuleMapper;
+import rebootedmvp.User;
 import rebootedmvp.domain.impl.ContentEntityImpl;
 import rebootedmvp.domain.impl.CourseEntityImpl;
 import rebootedmvp.domain.impl.ModuleEntityImpl;
@@ -47,6 +48,9 @@ public class CourseService {
 
     @Autowired
     private UserProfileRepository userRepository;
+
+    @Autowired
+    UserProgressService userProgressService;
 
     @Autowired
     private ModuleRepository moduleRepository;
@@ -282,6 +286,9 @@ public class CourseService {
     public void publishCourse(Long courseId) {
         Course course = courseRepository.findById(courseId).orElseThrow();
         course.setPublished(true);
+        for (User student : course.getStudents()) {
+            userProgressService.createUserProgress(student.getSupabaseUserId(), courseId);
+        }
         courseRepository.save(CourseMapper.toEntity(course));
     }
 
